@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+/data/gl134/
+/data/gl40/
+/results/

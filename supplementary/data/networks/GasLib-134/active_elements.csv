@@ -1,0 +1,3 @@
+element,kind,from_node,to_node,outlet_max_bar
+cs,compressor,node_29,node_30,66.4
+controlValve_br65,valve,node_65,node_66,37.7

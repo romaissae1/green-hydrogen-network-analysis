@@ -1,0 +1,131 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.3cm]{geometry}\usepackage{booktabs}\usepackage{longtable}\usepackage{amsmath}\usepackage[hidelinks]{hyperref}
+\title{Supplementary Material\\[4pt]\large Critical Node Identification in Green Hydrogen Transmission Networks: A Hydraulically Constrained Graph and Machine-Learning Framework}
+\author{Romaissae Karkouri, Anouar Riadsolh and Hamid Ez-Zahraouy}
+\date{}
+\begin{document}\maketitle
+\section*{S1. Data files}
+The folder \texttt{data/} accompanying this document contains:
+\begin{itemize}
+\item \texttt{networks/<name>/nodes.csv}: node identifier, type (entry \texttt{source}, exit \texttt{sink}, \texttt{junction}), coordinates \texttt{x}, \texttt{y} (GasLib coordinate units for the GasLib networks, km for the synthetic networks), pressure limits (bar), base hydrogen demand (kg/s, synthetic networks) and entry capacity (kg/s).
+\item \texttt{networks/<name>/pipes.csv}: pipe identifier, end nodes, length (km), diameter (m), roughness (m), heat transfer coefficient (W/(m$^2$\,K)).
+\item \texttt{networks/<name>/active\_elements.csv}: compressors and control valves with their direction and maximum outlet pressure.
+\item \texttt{networks/<name>/adjacency.csv}: the full (undirected) adjacency matrix.
+\item \texttt{networks/synthetic\_ensemble\_index.csv}: seed, size, number of entries, loops, mean pipe length and capacity $\alpha^*$ of each synthetic network.
+\item \texttt{results/}: node-level results for every network, scenario and load level (\texttt{nodes\_*.csv}: all graph measures, features and the simulated failure impact), removal curves (\texttt{curves\_*.csv}), the capacity of GasLib-134 for each historical day, the sensitivity runs, all ML results and the verification of the solver.
+\end{itemize}
+GasLib-134 nodes are the merged nodes described in Section~3.1 of the paper; the GasLib nomination files themselves are available from \url{https://gaslib.zib.de}.
+
+\section*{S2. Solver verification}
+Single pipes: network solver against direct numerical integration (RK45, relative tolerance $10^{-10}$) of the coupled momentum and energy equations with real-gas density. Inlet 288.15~K, soil 283.15~K, $U = 2$~W/(m$^2$\,K).
+\begin{center}\begin{tabular}{rrrrrrrr}\toprule
+$L$ (km) & $D$ (m) & $\dot m$ (kg/s) & $\Delta p$ solver (bar) & $\Delta p$ ODE (bar) & rel. error & $T_{\rm out}$ solver (K) & $T_{\rm out}$ ODE (K)\\\midrule
+50 & 0.6096 & 20 & 3.599847 & 3.599851 & 1.3e-06 & 285.7882 & 285.7884 \\
+73 & 0.9144 & 60 & 5.796737 & 5.796733 & 6.8e-07 & 286.3543 & 286.3547 \\
+20 & 0.2540 & 2 & 1.668448 & 1.668451 & 1.8e-06 & 284.8180 & 284.8181 \\
+40 & 0.5080 & 12 & 2.964420 & 2.964424 & 1.5e-06 & 285.5887 & 285.5889 \\
+\bottomrule\end{tabular}\end{center}
+Nodal mass balance recomputed from the returned flows on 40 historical days of GasLib-134 at $\alpha=1$: largest imbalance $1.5\times10^{-8}$ of total demand.
+
+\section*{S3. Calibration of the synthetic ensemble}
+Two observable properties of the operating state near capacity ($\alpha = 0.9\,\alpha^*$) were compared between GasLib-134 (21 historical days, every 60th day) and samples of 24 to 25 synthetic networks from each ensemble version; failure impacts were never used for calibration.
+\begin{center}\begin{tabular}{lcccc}\toprule
+& \multicolumn{2}{c}{Pipe velocity / 20~m/s} & \multicolumn{2}{c}{Exit pressure margin $(p-p_{\min})/p_{\min}$}\\
+& median & 90th percentile & 10th percentile & median\\\midrule
+GasLib-134 & 0.10 & 0.31 & 0.39 & 0.79\\
+First ensemble (uniform sizing at 12~m/s, entries 66.4~bar, exits 30~bar) & 0.25 & 0.52 & 0.64 & 0.93\\
+Final ensemble (per-pipe design velocity 1--10~m/s, GasLib-134 pressure limits) & 0.13 & 0.40 & 0.36 & 0.74\\\bottomrule
+\end{tabular}\end{center}
+Transfer of the surrogate trained on the first ensemble (random forest, TDH features): GasLib-134 $R^2 = -1.41$, Spearman 0.68, top-10\% precision 0.56; GasLib-40 $R^2 = -5.19$, Spearman 0.46, top-10\% precision 0.01.
+
+\section*{S4. Additional machine-learning results}
+\subsection*{Grouped cross-validation over the synthetic ensemble (5 folds $\times$ 5 repetitions)}
+\begin{center}\begin{tabular}{llcccc}\toprule Features & Model & $R^2$ & MAE & Spearman & Top-10\%\\\midrule
+T & Gradient boosting & 0.528 & 0.112 & 0.763 & 0.509 \\
+T & Random forest & 0.542 & 0.112 & 0.783 & 0.522 \\
+T & Ridge & 0.494 & 0.142 & 0.705 & 0.507 \\
+TD & Gradient boosting & 0.701 & 0.072 & 0.801 & 0.636 \\
+TD & Random forest & 0.708 & 0.068 & 0.826 & 0.659 \\
+TD & Ridge & 0.638 & 0.104 & 0.760 & 0.604 \\
+TDH & Gradient boosting & 0.808 & 0.054 & 0.862 & 0.701 \\
+TDH & Random forest & 0.803 & 0.051 & 0.895 & 0.712 \\
+TDH & Ridge & 0.737 & 0.083 & 0.819 & 0.711 \\
+\bottomrule\end{tabular}\end{center}
+\subsection*{Transfer: trained on the synthetic ensemble, tested on the real networks (5 seeds)}
+\begin{center}\begin{tabular}{lllcccc}\toprule Test & Features & Model & $R^2$ & MAE & Spearman & Top-10\%\\\midrule
+GasLib-134 & T & Gradient boosting & -6.08 & 0.139 & 0.412 & 0.463 \\
+GasLib-134 & T & Random forest & -5.39 & 0.129 & 0.503 & 0.466 \\
+GasLib-134 & T & Ridge & -5.89 & 0.164 & 0.408 & 0.351 \\
+GasLib-134 & TD & Gradient boosting & -4.26 & 0.108 & 0.493 & 0.346 \\
+GasLib-134 & TD & Random forest & -3.64 & 0.090 & 0.575 & 0.324 \\
+GasLib-134 & TD & Ridge & -3.10 & 0.116 & 0.549 & 0.471 \\
+GasLib-134 & TDH & Gradient boosting & -2.60 & 0.083 & 0.621 & 0.537 \\
+GasLib-134 & TDH & Random forest & -2.74 & 0.079 & 0.651 & 0.512 \\
+GasLib-134 & TDH & Ridge & -2.74 & 0.104 & 0.590 & 0.622 \\
+GasLib-40 & T & Gradient boosting & -0.96 & 0.100 & 0.363 & 0.558 \\
+GasLib-40 & T & Random forest & -1.11 & 0.107 & 0.363 & 0.508 \\
+GasLib-40 & T & Ridge & -2.65 & 0.171 & 0.285 & 0.250 \\
+GasLib-40 & TD & Gradient boosting & -1.03 & 0.093 & 0.261 & 0.268 \\
+GasLib-40 & TD & Random forest & -1.41 & 0.098 & 0.277 & 0.250 \\
+GasLib-40 & TD & Ridge & -2.08 & 0.141 & 0.329 & 0.508 \\
+GasLib-40 & TDH & Gradient boosting & -6.20 & 0.168 & 0.425 & 0.013 \\
+GasLib-40 & TDH & Random forest & -5.70 & 0.147 & 0.585 & 0.008 \\
+GasLib-40 & TDH & Ridge & -8.10 & 0.205 & 0.421 & 0.008 \\
+\bottomrule\end{tabular}\end{center}
+\subsection*{Residual surrogate: islanding share plus learned hydraulic excess (transfer, 5 seeds)}
+\begin{center}\begin{tabular}{lllccc}\toprule Test & Features & Model & $R^2$ & Spearman & Top-10\%\\\midrule
+GasLib-134 & TD & Gradient boosting & -4.38 & 0.489 & 0.315 \\
+GasLib-134 & TD & Random forest & -3.70 & 0.556 & 0.357 \\
+GasLib-134 & TDH & Gradient boosting & -2.61 & 0.655 & 0.467 \\
+GasLib-134 & TDH & Random forest & -2.30 & 0.656 & 0.426 \\
+GasLib-40 & TD & Gradient boosting & -1.18 & 0.347 & 0.383 \\
+GasLib-40 & TD & Random forest & -1.77 & 0.312 & 0.250 \\
+GasLib-40 & TDH & Gradient boosting & -2.50 & 0.528 & 0.093 \\
+GasLib-40 & TDH & Random forest & -4.33 & 0.585 & 0.020 \\
+\bottomrule\end{tabular}\end{center}
+\subsection*{Within-network surrogate: held-out demand days (5 folds by day $\times$ 5 repetitions)}
+\begin{center}\begin{tabular}{lllcccc}\toprule Network & Features & Model & $R^2$ & MAE & Spearman & Top-10\%\\\midrule
+GasLib-134 & T & Gradient boosting & 0.609 & 0.028 & 0.761 & 0.646 \\
+GasLib-134 & T & Random forest & 0.607 & 0.027 & 0.795 & 0.651 \\
+GasLib-134 & T & Ridge & 0.357 & 0.043 & 0.616 & 0.439 \\
+GasLib-134 & TD & Gradient boosting & 0.792 & 0.015 & 0.789 & 0.785 \\
+GasLib-134 & TD & Random forest & 0.793 & 0.014 & 0.866 & 0.790 \\
+GasLib-134 & TD & Ridge & 0.717 & 0.023 & 0.731 & 0.738 \\
+GasLib-134 & TDH & Gradient boosting & 0.951 & 0.007 & 0.842 & 0.875 \\
+GasLib-134 & TDH & Random forest & 0.950 & 0.006 & 0.893 & 0.887 \\
+GasLib-134 & TDH & Ridge & 0.784 & 0.021 & 0.734 & 0.743 \\
+GasLib-40 & T & Gradient boosting & 0.959 & 0.009 & 0.912 & 0.992 \\
+GasLib-40 & T & Random forest & 0.959 & 0.009 & 0.965 & 0.992 \\
+GasLib-40 & T & Ridge & 0.483 & 0.053 & 0.644 & 0.758 \\
+GasLib-40 & TD & Gradient boosting & 0.963 & 0.008 & 0.908 & 0.992 \\
+GasLib-40 & TD & Random forest & 0.965 & 0.005 & 0.926 & 0.992 \\
+GasLib-40 & TD & Ridge & 0.814 & 0.026 & 0.845 & 0.758 \\
+GasLib-40 & TDH & Gradient boosting & 0.982 & 0.005 & 0.916 & 0.973 \\
+GasLib-40 & TDH & Random forest & 0.987 & 0.003 & 0.953 & 0.970 \\
+GasLib-40 & TDH & Ridge & 0.818 & 0.026 & 0.845 & 0.758 \\
+\bottomrule\end{tabular}\end{center}
+
+\section*{S5. Days on which GasLib-134 cannot deliver the historical energy as hydrogen}
+\begin{center}\begin{tabular}{lrr}\toprule Date & Historical demand (GW, HHV) & $\alpha^*$\\\midrule
+2012-01-31 & 7.94 & 0.973 \\
+2012-02-03 & 7.93 & 0.973 \\
+2012-02-08 & 8.55 & 0.973 \\
+2012-02-09 & 9.53 & 0.895 \\
+2012-02-17 & 6.23 & 0.957 \\
+2013-01-08 & 7.34 & 0.941 \\
+2013-01-09 & 7.42 & 0.945 \\
+2014-12-31 & 4.61 & 0.965 \\
+2015-01-01 & 3.22 & 0.969 \\
+2016-01-20 & 6.68 & 0.996 \\
+2016-01-21 & 7.08 & 0.996 \\
+2016-01-25 & 6.23 & 0.992 \\
+\bottomrule\end{tabular}\end{center}
+
+\section*{S6. Random seeds}
+\begin{itemize}
+\item Synthetic ensemble: networks are generated with \texttt{numpy.random.default\_rng(seed)}; the 150 accepted seeds are: 1000, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070, 1071, 1072, 1073, 1074, 1075, 1076, 1077, 1078, 1079, 1080, 1081, 1082, 1083, 1084, 1085, 1086, 1087, 1088, 1090, 1091, 1092, 1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111, 1112, 1113, 1114, 1115, 1116, 1117, 1118, 1119, 1120, 1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1132, 1133, 1134, 1135, 1136, 1137, 1138, 1139, 1140, 1141, 1142, 1143, 1144, 1145, 1146, 1147, 1148, 1149, 1150, 1151. Seeds between 1000 and 1167 not listed were rejected by the feasibility check.
+\item GasLib-40 demand scenarios: seeds 4000--4029.
+\item Random removal trials: the seed of each scenario or network (index for GasLib-134 and GasLib-40, network seed for the synthetic ensemble).
+\item Machine-learning models and fold assignments: seeds 0--4; permutation importance: 100--102 (synthetic) and 0--2 (GasLib-134).
+\end{itemize}
+\end{document}

@@ -1,0 +1,17 @@
+family,level,measure,jaccard,lo,hi
+GasLib-134,moderate,impact,0.3333333333333333,0.17647058823529413,0.5384615384615384
+GasLib-134,moderate,composite,1.0,1.0,1.0
+GasLib-134,moderate,dw_betweenness,0.6666666666666666,0.5384615384615384,0.8181818181818182
+GasLib-134,moderate,degree,1.0,1.0,1.0
+GasLib-134,near_cap,impact,0.42857142857142855,0.25,0.5384615384615384
+GasLib-134,near_cap,composite,1.0,1.0,1.0
+GasLib-134,near_cap,dw_betweenness,0.6666666666666666,0.5384615384615384,0.8181818181818182
+GasLib-134,near_cap,degree,1.0,1.0,1.0
+GasLib-40,moderate,impact,0.8181818181818182,0.8181818181818182,0.8181818181818182
+GasLib-40,moderate,composite,1.0,1.0,1.0
+GasLib-40,moderate,dw_betweenness,0.8181818181818182,0.8181818181818182,1.0
+GasLib-40,moderate,degree,1.0,1.0,1.0
+GasLib-40,near_cap,impact,0.6666666666666666,0.6666666666666666,0.8181818181818182
+GasLib-40,near_cap,composite,1.0,1.0,1.0
+GasLib-40,near_cap,dw_betweenness,0.8181818181818182,0.8181818181818182,1.0
+GasLib-40,near_cap,degree,1.0,1.0,1.0

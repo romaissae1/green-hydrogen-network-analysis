@@ -1,0 +1,7 @@
+element,kind,from_node,to_node,outlet_max_bar
+compressorStation_1,compressor,innode_6,sink_25,71.0
+compressorStation_2,compressor,sink_11,innode_1,71.0
+compressorStation_3,compressor,sink_19,innode_2,71.0
+compressorStation_4,compressor,source_3,innode_4,71.0
+compressorStation_5,compressor,source_2,innode_7,71.0
+compressorStation_6,compressor,sink_3,innode_8,71.0
